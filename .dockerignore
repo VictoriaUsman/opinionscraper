@@ -1,0 +1,7 @@
+.venv
+__pycache__
+*.pyc
+.git
+*.db
+uv.lock
+.python-version

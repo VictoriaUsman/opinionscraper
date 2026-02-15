@@ -1,0 +1,26 @@
+<table>
+    <thead>
+        <tr>
+            <th>Court</th>
+            <th>Case Name</th>
+            <th>Date Filed</th>
+            <th>Status</th>
+            <th>PDF S3 Key</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if cases %}
+            {% for c in cases %}
+            <tr>
+                <td>{{ c.court or "" }}</td>
+                <td>{{ c.case_name }}</td>
+                <td>{{ c.date_filed }}</td>
+                <td>{{ c.status }}</td>
+                <td>{{ c.pdf_s3_key or "—" }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td class="empty" colspan="5">No cases found.</td></tr>
+        {% endif %}
+    </tbody>
+</table>

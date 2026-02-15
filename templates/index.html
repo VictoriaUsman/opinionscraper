@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Court Scraper</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1rem; color: #1a1a1a; background: #fafafa; }
+        h1 { margin-bottom: 1.5rem; font-size: 1.5rem; }
+        h2 { margin: 1.5rem 0 0.75rem; font-size: 1.1rem; }
+
+        .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
+
+        .court-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.4rem 1rem; margin-bottom: 1rem; }
+        .court-grid label { font-size: 0.9rem; cursor: pointer; }
+        .court-grid input[type="checkbox"] { margin-right: 0.35rem; }
+
+        input[type="text"] { padding: 0.4rem 0.6rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; width: 100%; max-width: 400px; }
+
+        button { background: #2563eb; color: #fff; border: none; padding: 0.55rem 1.5rem; border-radius: 6px; font-size: 0.95rem; cursor: pointer; margin-top: 0.75rem; }
+        button:hover { background: #1d4ed8; }
+
+        #status { padding: 0.75rem; border-radius: 6px; margin-top: 1rem; }
+        #status:empty { display: none; }
+        .running { background: #eff6ff; color: #1e40af; }
+        .done { background: #f0fdf4; color: #166534; }
+        .error { background: #fef2f2; color: #991b1b; }
+        .warning { background: #fffbeb; color: #92400e; }
+
+        .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #93c5fd; border-top-color: #2563eb; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-left: 0.4rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; position: sticky; top: 0; }
+        tr:hover td { background: #f9fafb; }
+        td.empty { text-align: center; color: #6b7280; padding: 2rem; }
+
+        .filter { margin-bottom: 0.75rem; }
+        .filter input { max-width: 250px; }
+    </style>
+</head>
+<body>
+    <h1>Court Scraper</h1>
+
+    <div class="card">
+        <form hx-post="/scrape" hx-target="#status" hx-swap="outerHTML">
+            <h2 style="margin-top:0">Select Courts</h2>
+            <div class="court-grid">
+                {% for court in courts %}
+                <label><input type="checkbox" name="courts" value="{{ court }}"> {{ court }}</label>
+                {% endfor %}
+            </div>
+            <label for="custom" style="font-size:0.9rem; display:block; margin-bottom:0.3rem;">Custom court IDs (comma-separated):</label>
+            <input type="text" id="custom" name="custom" placeholder="e.g. nyed, cacd">
+            <br>
+            <button type="submit">Scrape</button>
+        </form>
+        <div id="status">
+            {% if status.state == "running" %}
+                <div class="running" hx-get="/status" hx-trigger="every 2s" hx-swap="outerHTML">
+                    Scraping {{ status.courts | join(", ") }}... <span class="spinner"></span>
+                </div>
+            {% elif status.state == "done" %}
+                <div class="done">Done! Added {{ status.added }} new case(s).</div>
+            {% elif status.state == "error" %}
+                <div class="error">Error: {{ status.error }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-top:0">Recent Cases</h2>
+        <div class="filter">
+            <input type="text" id="court-filter" placeholder="Filter by court ID..."
+                   hx-get="/cases" hx-target="#cases-table" hx-swap="innerHTML"
+                   hx-trigger="keyup changed delay:300ms" name="court">
+        </div>
+        <div id="cases-table"
+             {% if status.state == "running" %}hx-get="/cases" hx-trigger="every 3s" hx-swap="innerHTML"{% endif %}>
+            {% include "_cases.html" %}
+        </div>
+    </div>
+</body>
+</html>
